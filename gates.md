@@ -5,10 +5,10 @@ One row per decision. `open` = not proven, `blocked` = named dependency, `fail` 
 | Gate | State | Observable acceptance | Evidence or blocker |
 |---|---|---|---|
 | core.release | pass | Authenticate the manifest, source pins, write set and signed tar digest without downloading images. | [Metadata only](results/2026-12-11-release.md) |
-| core.identity | open | Confirm current OS, build number and access. With permission, identify cheetah, unlock state and active slot; check factory build compatibility. | |
-| core.host | blocked | Installer tools and working space on the intended filesystem. | Need a workspace with about 35 GB free plus img2simg, simg2img, lz4 and fsck.erofs. |
+| core.identity | pass | Confirm current OS, build number and access. With permission, identify cheetah, unlock state and active slot; check factory build compatibility. | [Identified, not cleared for install](results/2026-12-11-preflight.md) |
+| core.host | pass | Installer tools and working space on the intended filesystem. | [Local PATH required](results/2026-12-11-preflight.md) |
 | core.archive | open | Verify local tar against signed digest and exact factory archive against Google before extraction. | |
-| core.recovery | open | Stock A proven bootable, both bootloader versions independently known and equal, backups checked, return to fastboot demonstrated. Review dry-run against manifest with owner. | |
+| core.recovery | blocked | Stock A proven bootable, both bootloader versions independently known and equal, backups checked, return to fastboot demonstrated. Review dry-run against manifest with owner. | [B unbootable, version unknown; CP3A not marked tested](results/2026-12-11-preflight.md) |
 | core.trial | open | Attended, explicitly approved release trial: exact kernel, root, storage guard and successful slot state observed; off-device NV backup verified before provisioning. Compare desktop boot and phone controls. | |
 | core.rescue | open | Key-only USB SSH answers with Wi-Fi absent, after replug and after reboot; prove rescue to bootloader and back. | |
 | core.power | open | Confirm gauge and current sign; measure charge stop and resume at agreed thresholds, including reboot and replug. Verify temperature protection, CPU scaling and bounded load without defeating limits. | |
