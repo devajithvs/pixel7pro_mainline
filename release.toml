@@ -1,0 +1,11 @@
+# Compare against the GitHub release notes, not just the download mirror.
+# https://github.com/derekross/omamobile/releases/tag/release-2026.11.24
+# https://pkgs.omamobile.org/releases/cheetah/2026.11.24/manifest.json
+version = "2026.11.24"
+primary_key = "20567593566EEEE2DD8864608632C8075EB94673"
+keyring_sha256 = "e36e8b45dc421382b6d15a588d0a93b92f4a22cff057becb0b05720c1e411005"
+manifest_sha256 = "954785074687dcfd3ae5f5256be4c2c32b08afba44f9835b83dbc38a9ef0a1ff"
+tar_sha256 = "f8b6324967bef3bc6f95a224eeb09f863766f1567a94273e6f37db8b273fe78b"
+# Source recorded by the bundle, NOT the later release announcement tag.
+omamobile = "d9acfff7cb77aee92839ecf54cde3276bb42145b"
+linux = "00860bdedea46569f43602dd24fd1ca00ecb8e96"

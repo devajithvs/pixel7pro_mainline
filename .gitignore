@@ -1,0 +1,13 @@
+# Public by exception. Allow only reviewed project files, never a build or capture tree.
+/*
+!/.gitignore
+!/README.md
+!/AGENTS.md
+!/workflow.md
+!/gates.md
+!/release.toml
+!/audit.py
+!/check.py
+!/results/
+/results/*
+!/results/*.md
