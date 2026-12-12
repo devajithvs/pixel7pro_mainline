@@ -8,6 +8,8 @@
 !/release.toml
 !/audit.py
 !/check.py
+!/charge_build.sh
+!/charge_exports.py
 !/results/
 /results/*
 !/results/*.md
