@@ -1,0 +1,13 @@
+[Unit]
+Description=Select the pinned Cheetah charge drivers for this boot
+DefaultDependencies=no
+Before=systemd-udev-trigger.service systemd-udevd.service systemd-modules-load.service sysinit.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/etc/cheetah-charge/charge select
+TimeoutStartSec=15s
+
+[Install]
+WantedBy=sysinit.target

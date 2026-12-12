@@ -1,0 +1,78 @@
+#!/usr/bin/bash
+# Cheetah 2026.11.24 only. The three .ko files alongside this script must
+# come from the tested charge_build.sh run. Never unload power drivers.
+set -euo pipefail
+cd /etc/cheetah-charge
+ram=/run/cheetah-charge
+drivers=/usr/lib/modules/$(uname -r)/kernel/drivers
+
+select_drivers() {
+    if [[ -e pending ]]; then
+        echo 'Previous charge boot incomplete. Keeping packaged drivers; review before rearming.' >&2
+        return 1
+    fi
+    [[ $(uname -r) == 7.3.0-rc6-omamobile-g00860bdedea4 ]]
+    [[ $(tr -d '\0' </proc/device-tree/model) == 'Google Pixel 7 Pro' ]]
+    grep -qx 'androidboot.slot_suffix = "_b"' /proc/bootconfig
+    [[ $(findmnt -rn -o FSTYPE /run) == tmpfs ]]
+    for mod in max77759 max77759_charger max17042_battery; do
+        test ! -d "/sys/module/$mod"
+    done
+    (cd "$drivers" && sha256sum -c - <<'SUMS'
+b5ac5c20ed7127dcd2b6d9f63665c25338d91295813867f1069dc3f84e0e6059  mfd/max77759.ko
+63307e708fa86c0e1d208262814ea3e3dd81b3f73c1ebd7f89ec38760552bec3  power/supply/max17042_battery.ko
+12f49f76f2a5cb6880f96656b4070bbce7513eb39199719aa3447c3f83438173  power/supply/max77759_charger.ko
+SUMS
+    )
+    mkdir "$ram"
+    install -D -m644 max77759.ko "$ram/mfd/max77759.ko"
+    install -D -m644 -t "$ram/power/supply" max77759_charger.ko max17042_battery.ko
+    (cd "$ram" && sha256sum -c - <<'SUMS'
+abe4c433210a915758ae3cc19f253cad916120a1e687c4500c9cefa455ebfa41  mfd/max77759.ko
+132cb3395b2788b17d3712bc0f0463ccf040665165d4188d330b99f74895c541  power/supply/max17042_battery.ko
+8488f05be326305c8a1fbb99d06b1963f9a40b98b479fb22606c4e9be52a6858  power/supply/max77759_charger.ko
+SUMS
+    )
+    # A reset during probe must not select these modules a second time.
+    touch pending
+    sync -f .
+    modprobe overlay
+    mount -t overlay -o "ro,lowerdir=$ram:$drivers" overlay "$drivers"
+    touch "$ram/selected"
+}
+
+apply_limit() {
+    local c=/sys/class/power_supply/max77759-charger
+    local b=/sys/class/power_supply/max170xx_battery
+    [[ -f pending && -f $ram/selected ]]
+    [[ $(findmnt -rn -o OPTIONS -M "$drivers") == *"lowerdir=$ram:$drivers"* ]]
+    udevadm wait --timeout=20 --initialized=no "$c" "$b"
+    sha256sum -c - <<'SUMS'
+19d6d9566d9275430fef8c6396dbba8cadb3f39e969d553d8223de38307b1af1  /sys/module/max77759/notes/.note.gnu.build-id
+0d06cbd4ab01f5b29500c8bc648ebe5914d4f96fdcaf5017741b57a024005e5a  /sys/module/max17042_battery/notes/.note.gnu.build-id
+a68216b630ee6e972ad697db352594965abcfdcd34c4cfea02cca0bd95ca42ca  /sys/module/max77759_charger/notes/.note.gnu.build-id
+SUMS
+    [[ $(</sys/module/max77759_charger/parameters/temp_guard) == Y ]]
+    [[ $(</sys/module/max77759_charger/parameters/default_ilim_ua) == 500000 ]]
+    echo 0 > "$c/charge_control_start_threshold"
+    echo 50 > "$c/charge_control_end_threshold"
+    # The gauge alert is programmed asynchronously by the charger's work item.
+    sleep 2
+    [[ $(<"$c/charge_control_start_threshold") == 45 ]]
+    [[ $(<"$c/charge_control_end_threshold") == 50 ]]
+    [[ $(<"$b/capacity_alert_max") == 50 ]]
+    [[ $(<"$b/health") == Good && $(<"$c/health") == Good ]]
+    systemctl is-active --quiet sshd.service
+    # Leave package paths writable. Detaching the temporary view does not
+    # unload the three modules; the running IDs above identify them.
+    umount "$drivers"
+    rm pending
+    sync -f .
+    echo 'Charge limit restored: stop 50%, resume 45%, gauge alert 50%, temperature guard on'
+}
+
+case ${1:-} in
+    select) select_drivers ;;
+    apply) apply_limit ;;
+    *) exit 2 ;;
+esac

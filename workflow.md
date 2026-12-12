@@ -61,6 +61,23 @@ Do not assume `fastboot boot` supplies Cheetah's DTB and ramdisks. See the [boot
 
 Why this split: a prior port lost remote access when a new built-in driver image was installed before it had booted. Switching configurations in one output directory repeatedly invalidated warm builds. Whole-image rebuilds spent most of their time constructing filesystems, not testing the code. Keep the known-good boot, build cache and release packaging separate.
 
+### Cheetah 2026.11.24 charge profile
+
+Only after a [stock rollback and live trial](results/2026-12-12-charge-trial.md) of these exact files, with approval for persistence and an attended reboot. On the Pixel as root, from a private staging directory containing `charge-profile/` and the verified `backport/` artifacts, with no prior deployment:
+
+```sh
+install -d -m700 /etc/cheetah-charge
+install -m755 charge-profile/charge /etc/cheetah-charge/
+install -m600 backport/{max77759,max77759_charger,max17042_battery}.ko /etc/cheetah-charge/
+install -m644 charge-profile/cheetah-charge-{drivers,limit}.service /etc/systemd/system/
+systemd-analyze verify --man=no cheetah-charge-{drivers,limit}.service
+systemctl enable cheetah-charge-{drivers,limit}.service
+```
+
+Do **not** use `--now`. After an approved normal reboot, verify both services, the running IDs, thresholds, gauge alert, current, guard and SSH as in the [persistence test](results/2026-12-12-server-power.md). `modinfo` reads the packaged files again after boot; it cannot identify running code. A mismatched kernel or incomplete boot leaves the next boot on packaged drivers **without a ceiling**. Inspect the journal and `/etc/cheetah-charge/pending`; do not clear a failure automatically. For rollback or before changing kernels, `systemctl disable cheetah-charge-{drivers,limit}.service` and reboot normally with approval. Do not unload drivers live. Requalify on a new release.
+
+For remote access, `omarchy-toggle omamobile-sleep off` as the desktop user keeps automatic suspend separate from blanking and locking. `on` reverses it. This is not wake-on-LAN. A manual suspend can still require a physical wake.
+
 ## 6. One record per experiment, not per command
 
 Use `results/YYYY-MM-DD-topic.md` with the gate IDs, question, pinned inputs/profile, one changed variable, a fenced `sh` command and a fenced `text` observation, verdict, limitations and next discriminator. Link it from the fourth column of `gates.md` as `[trial](results/YYYY-MM-DD-topic.md)`. Redact by allowlist before publication. Keep private raw captures in durable storage outside this repository. When correcting a result, keep its record and link the superseding one. No separate finding counter, index, changelog or duplicated status file.

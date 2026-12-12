@@ -10,6 +10,11 @@
 !/check.py
 !/charge_build.sh
 !/charge_exports.py
+!/charge-profile/
+/charge-profile/*
+!/charge-profile/charge
+!/charge-profile/cheetah-charge-drivers.service
+!/charge-profile/cheetah-charge-limit.service
 !/results/
 /results/*
 !/results/*.md

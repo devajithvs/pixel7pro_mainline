@@ -1,0 +1,14 @@
+[Unit]
+Description=Restore and verify the Cheetah 50/45 charge limit
+After=cheetah-charge-drivers.service sshd.service
+ConditionPathExists=/run/cheetah-charge/selected
+ConditionPathExists=/etc/cheetah-charge/pending
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/etc/cheetah-charge/charge apply
+TimeoutStartSec=35s
+
+[Install]
+WantedBy=multi-user.target
